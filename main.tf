@@ -43,13 +43,16 @@ resource "vault_policy" "write" {
   policy    = local.write_policy[each.key]
 }
 
+# user_claim = "phase": every plan job on this mount is one Vault identity, and every apply job
+# another. Vault Enterprise and HCP Vault bill each identity as a client, so Nojam adds clients per
+# phase, not per job. Each job's ID stays in the token's metadata (claim_mappings) and the audit log.
 resource "vault_jwt_auth_backend_role" "plan" {
   for_each          = var.repos
   namespace         = var.login_namespace
   backend           = vault_jwt_auth_backend.nojam.path
   role_name         = "${local.base[each.key]}-plan"
   role_type         = "jwt"
-  user_claim        = "sub"
+  user_claim        = "phase"
   bound_audiences   = [var.cluster_address]
   bound_claims      = { repo = "${var.github_owner}/${each.key}", target = var.target, phase = "plan" }
   claim_mappings    = local.claim_mappings
@@ -65,7 +68,7 @@ resource "vault_jwt_auth_backend_role" "apply" {
   backend           = vault_jwt_auth_backend.nojam.path
   role_name         = "${local.base[each.key]}-apply"
   role_type         = "jwt"
-  user_claim        = "sub"
+  user_claim        = "phase"
   bound_audiences   = [var.cluster_address]
   bound_claims      = { repo = "${var.github_owner}/${each.key}", target = var.target, phase = "apply", ref = "refs/heads/${var.default_branch}" }
   claim_mappings    = local.claim_mappings

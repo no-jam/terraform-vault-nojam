@@ -14,6 +14,18 @@ logins:
 Each job logs in with a JWT that Nojam signs for that job alone, and gets a token that lasts at most
 `token_ttl` seconds. Nojam revokes it when the job ends. No long-lived token is stored anywhere.
 
+## Vault clients
+
+Vault Enterprise and HCP Vault bill by client: each identity that logs in counts once a month. Since
+1.1 the plan and apply roles use `user_claim = "phase"`, so every plan job on the mount is one
+identity and every apply job another. With `nojam-server` that is three clients per JWT mount,
+however many jobs run. Each job's ID, repository, commit and target stay in the token's metadata,
+which Vault's audit log records.
+
+**Coming from 1.0:** the two roles change in place, and nothing is replaced. 1.0 used
+`user_claim = "sub"`, which makes a new identity for every job. Those already made stay in Vault
+until you remove them; `nojam vault-entities find` (Nojam 1.3) lists them.
+
 ## Usage
 
 ```hcl
