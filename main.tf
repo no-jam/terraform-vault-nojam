@@ -84,7 +84,9 @@ resource "vault_policy" "server" {
   name      = "nojam-server"
   policy    = <<-EOT
     path "auth/token/revoke-accessor"    { capabilities = ["update"] }
-    path "auth/approle/role/+/secret-id" { capabilities = ["update"] }
+    %{for r in var.approle_roles~}
+    path "auth/approle/role/${r}/secret-id" { capabilities = ["update"] }
+    %{endfor~}
     # Vault recovery readiness (Enterprise, root namespace): the names of the automatic snapshots
     # (listing needs sudo) and each one's status. Not their configuration, which can hold the
     # snapshot storage's credentials.

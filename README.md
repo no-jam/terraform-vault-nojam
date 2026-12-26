@@ -85,6 +85,7 @@ The `examples/` folder has both, ready to run. After adding the module, run `tof
 | `server_role` | no | Create the `nojam-server` role. Default `true`. |
 | `job_token_cidrs` | no | Networks job tokens may be used from (the runners and Nojam's servers). Default: no binding. |
 | `server_token_cidrs` | no | Networks the `nojam-server` tokens may be used from. Default: no binding. |
+| `approle_roles` | no | Deprecated. For targets that still use `auth: approle`: the exact AppRole roles Nojam may make secret IDs for. Default: none. |
 
 ## Outputs
 

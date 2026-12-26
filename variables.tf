@@ -85,3 +85,13 @@ variable "server_token_cidrs" {
   default     = []
   description = "Networks the nojam-server role's tokens may log in from and be used from: Nojam's servers. Empty: no binding."
 }
+
+variable "approle_roles" {
+  type        = list(string)
+  default     = []
+  description = "Deprecated, for targets that still use auth: approle: the exact AppRole roles Nojam may make secret IDs for, at auth/approle. Never list an application's role. Empty (the default): none."
+  validation {
+    condition     = alltrue([for r in var.approle_roles : can(regex("^[A-Za-z0-9_.-]+$", r))])
+    error_message = "approle_roles takes exact role names, without wildcards or slashes."
+  }
+}
