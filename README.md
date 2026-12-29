@@ -26,6 +26,17 @@ which Vault's audit log records.
 `user_claim = "sub"`, which makes a new identity for every job. Those already made stay in Vault
 until you remove them; `nojam vault-entities find` (Nojam 1.3) lists them.
 
+## SPIFFE
+
+If Nojam's server has `NOJAM_SPIFFE_TRUST_DOMAIN` set, set `spiffe_trust_domain` to the same value
+(for example `acme.internal`) before Nojam restarts with it. The server's own login token then has
+the subject `spiffe://<trust domain>/nojam/server`, and the `nojam-server` role expects exactly
+that. Without it, Vault refuses the server's login and Nojam can no longer revoke job tokens.
+
+The job roles do not change. Keep their `user_claim = "phase"`: with SPIFFE on, a job token's `sub`
+names the stack, target and phase, so a role with `user_claim = "sub"` would make one Vault client
+for each of those. [SPIFFE identities for jobs](https://nojam.io/docs/spiffe/) has the details.
+
 ## Usage
 
 ```hcl
@@ -85,6 +96,7 @@ The `examples/` folder has both, ready to run. After adding the module, run `tof
 | `server_role` | no | Create the `nojam-server` role. Default `true`. |
 | `job_token_cidrs` | no | Networks job tokens may be used from (the runners and Nojam's servers). Default: no binding. |
 | `server_token_cidrs` | no | Networks the `nojam-server` tokens may be used from. Default: no binding. |
+| `spiffe_trust_domain` | no | The SPIFFE trust domain, when Nojam's server has `NOJAM_SPIFFE_TRUST_DOMAIN` set. The `nojam-server` role then expects `spiffe://<trust domain>/nojam/server`. Default: none. |
 | `approle_roles` | no | Deprecated. For targets that still use `auth: approle`: the exact AppRole roles Nojam may make secret IDs for. Default: none. |
 
 ## Outputs
@@ -97,7 +109,9 @@ The `examples/` folder has both, ready to run. After adding the module, run `tof
 ## Tested
 
 Nojam's own test suite applies this module to real Vault (community and Enterprise) and OpenBao,
-logs in as each role, and checks that a team's token is refused in another team's namespace.
+logs in as each role, and checks that a team's token is refused in another team's namespace. With
+`spiffe_trust_domain`, it checks that the `nojam-server` role expects exactly the subject Nojam's
+server logs in with, on Vault and OpenBao.
 
 More: [Vault setup](https://nojam.io/docs/vault-setup/) and
 [Namespaces and vending](https://nojam.io/docs/namespaces/) in Nojam's docs.
