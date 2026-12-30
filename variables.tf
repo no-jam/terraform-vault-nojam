@@ -95,3 +95,19 @@ variable "approle_roles" {
     error_message = "approle_roles takes exact role names, without wildcards or slashes."
   }
 }
+
+variable "spiffe_trust_domain" {
+  type        = string
+  default     = ""
+  description = <<-EOT
+    The SPIFFE trust domain, when Nojam's server has NOJAM_SPIFFE_TRUST_DOMAIN set (for example
+    "acme.internal"). The server's own login token then has the subject
+    spiffe://<trust domain>/nojam/server, and the nojam-server role must expect it, or Nojam can
+    no longer revoke job tokens. Empty: the subject is "nojam-server". The job roles do not change:
+    they keep user_claim = "phase", so SPIFFE adds no Vault clients.
+  EOT
+  validation {
+    condition     = can(regex("^[a-z0-9._-]*$", var.spiffe_trust_domain))
+    error_message = "A SPIFFE trust domain has lower-case letters, digits, dots, dashes and underscores only, without spiffe:// (for example acme.internal)."
+  }
+}

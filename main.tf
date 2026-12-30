@@ -104,7 +104,7 @@ resource "vault_jwt_auth_backend_role" "server" {
   role_name         = "nojam-server"
   role_type         = "jwt"
   user_claim        = "sub"
-  bound_subject     = "nojam-server"
+  bound_subject     = var.spiffe_trust_domain == "" ? "nojam-server" : "spiffe://${var.spiffe_trust_domain}/nojam/server"
   bound_audiences   = [var.cluster_address]
   bound_claims      = { phase = "server" }
   token_policies    = [vault_policy.server[0].name]
