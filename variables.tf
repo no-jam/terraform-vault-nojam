@@ -111,3 +111,23 @@ variable "spiffe_trust_domain" {
     error_message = "A SPIFFE trust domain has lower-case letters, digits, dots, dashes and underscores only, without spiffe:// (for example acme.internal)."
   }
 }
+
+variable "secret_mounts" {
+  description = <<-EOT
+    Configuration only: the secret engines whose values Nojam's jobs must never read or write, as
+    mount path => type. Paths are relative to login_namespace and include any child namespace
+    (team-a/secret). Types: kv-v2, kv (version 1), transit, pki, creds (any engine that hands out
+    credentials: database, AWS, Azure, Google Cloud, LDAP, SSH). Nojam can still create, configure
+    and remove these mounts and their roles. Empty (the default) adds nothing.
+  EOT
+  type        = map(string)
+  default     = {}
+  validation {
+    condition     = alltrue([for t in values(var.secret_mounts) : contains(["kv-v2", "kv", "transit", "pki", "creds"], t)])
+    error_message = "Each secret_mounts type is one of kv-v2, kv, transit, pki or creds."
+  }
+  validation {
+    condition     = alltrue([for m in keys(var.secret_mounts) : can(regex("^[A-Za-z0-9._-]+(/[A-Za-z0-9._-]+)*$", m))])
+    error_message = "A secret_mounts path is the mount's path without slashes at either end and without wildcards (team-a/secret)."
+  }
+}

@@ -37,6 +37,30 @@ The job roles do not change. Keep their `user_claim = "phase"`: with SPIFFE on, 
 names the stack, target and phase, so a role with `user_claim = "sub"` would make one Vault client
 for each of those. [SPIFFE identities for jobs](https://nojam.io/docs/spiffe/) has the details.
 
+## Configuration only
+
+Nojam's work is Vault's configuration. To keep its job roles away from secret values altogether,
+list the secret engines in `secret_mounts`, as mount path => type (`kv-v2`, `kv` for version 1,
+`transit`, `pki`, or `creds` for any engine that hands out credentials):
+
+```hcl
+secret_mounts = {
+  "team-a/secret" = "kv-v2"
+  "transit"       = "transit"
+  "database"      = "creds"
+}
+```
+
+The module then adds the policy `nojam-no-secret-values` to every plan and apply role. It refuses
+reading and writing KV values and versions, encrypting, decrypting and exporting with Transit,
+issuing certificates and handing out credentials. Nojam can still create, configure and remove these
+engines and their roles. Vault enforces it, so it holds even if someone took over Nojam's server.
+
+The rules name each mount, because Vault uses the most specific matching rule: a deny rule that
+starts with a wildcard would lose to a role's own `team-a/*`. Terraform code that reads or writes a
+secret's value then fails with "permission denied". [Configuration only](https://nojam.io/docs/vault-setup/)
+in Nojam's docs has the details.
+
 ## Usage
 
 ```hcl
@@ -97,6 +121,7 @@ The `examples/` folder has both, ready to run. After adding the module, run `tof
 | `job_token_cidrs` | no | Networks job tokens may be used from (the runners and Nojam's servers). Default: no binding. |
 | `server_token_cidrs` | no | Networks the `nojam-server` tokens may be used from. Default: no binding. |
 | `spiffe_trust_domain` | no | The SPIFFE trust domain, when Nojam's server has `NOJAM_SPIFFE_TRUST_DOMAIN` set. The `nojam-server` role then expects `spiffe://<trust domain>/nojam/server`. Default: none. |
+| `secret_mounts` | no | Configuration only: the secret engines whose values Nojam's jobs must never read or write, as mount path => `kv-v2`, `kv`, `transit`, `pki` or `creds`. Default: none. |
 | `approle_roles` | no | Deprecated. For targets that still use `auth: approle`: the exact AppRole roles Nojam may make secret IDs for. Default: none. |
 
 ## Outputs
@@ -111,7 +136,10 @@ The `examples/` folder has both, ready to run. After adding the module, run `tof
 Nojam's own test suite applies this module to real Vault (community and Enterprise) and OpenBao,
 logs in as each role, and checks that a team's token is refused in another team's namespace. With
 `spiffe_trust_domain`, it checks that the `nojam-server` role expects exactly the subject Nojam's
-server logs in with, on Vault and OpenBao.
+server logs in with, on Vault and OpenBao. With `secret_mounts`, and the widest role policy there is
+(`path "*"`), it checks on Vault and OpenBao that the apply role is refused every KV read and write,
+Transit encryption and key export, and can still change engine settings, write policies, create
+Transit keys and mount engines.
 
 More: [Vault setup](https://nojam.io/docs/vault-setup/) and
 [Namespaces and vending](https://nojam.io/docs/namespaces/) in Nojam's docs.
